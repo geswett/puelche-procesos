@@ -1132,21 +1132,17 @@ let statsYear = new Date().getFullYear();
 
 function renderStats(){
   // Años disponibles en los datos
-  const years = [...new Set(DATA.map(r=>{
+  // Año de un proceso = primer año encontrado en: ac, fco, ll, apr, lp, acep
+  function yearOf(r){
     if(r.ac) return r.ac;
-    const d=r.lp||r.apr||r.acep;
+    const d=r.fco||r.ll||r.apr||r.lp||r.acep;
     return d?new Date(d).getFullYear():null;
-  }).filter(Boolean))].filter(yr=>yr>=2024).sort((a,b)=>b-a);
+  }
+
+  const years = [...new Set(DATA.map(yearOf).filter(Boolean))].filter(yr=>yr>=2024).sort((a,b)=>b-a);
 
   const y=statsYear;
-
-  // Filtrar procesos del año seleccionado
-  // Un proceso pertenece al año si: fue aprobado (tiene apr) ese año, O si está activo y fue creado ese año
-  const ofYear=DATA.filter(r=>{
-    // Año de inicio = año de LevantamientoPerfil o AprobacionPerfil o AnioCierre
-    const yr=r.ac||(r.lp?new Date(r.lp).getFullYear():null)||(r.apr?new Date(r.apr).getFullYear():null)||(r.acep?new Date(r.acep).getFullYear():null);
-    return yr===y;
-  });
+  const ofYear=DATA.filter(r=>yearOf(r)===y);
 
   // ── Gráfico 1: Aprobados vs Esperando Aprobación vs No aprobados ──────────
   const aprobados=ofYear.filter(r=>r.apr);
@@ -1204,7 +1200,7 @@ function renderStats(){
           {label:'Otro',n:actOtro.length,color:'#D8D5CE'},
         ],activos.length):''}
     </div>
-    <div style="margin-top:16px;font-size:12px;color:var(--text3)">* Año asignado por Levantamiento de Perfil, Aprobación de Perfil, Aceptación de Propuesta o Año de Cierre.</div>
+    <div style="margin-top:16px;font-size:12px;color:var(--text3)">* Año asignado por la primera fecha disponible: Firma CO, Long List, Aprobación de Perfil, Levantamiento de Perfil, Aceptación de Propuesta o Año de Cierre.</div>
   </div>`;
 }
 

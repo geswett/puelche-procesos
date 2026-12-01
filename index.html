@@ -1176,83 +1176,81 @@ function renderStats(){
     ${years.map(yr=>`<button onclick="statsYear=${yr};render()" style="padding:5px 14px;border-radius:20px;border:1px solid ${yr===y?'var(--accent)':'var(--border)'};background:${yr===y?'var(--accent)':'var(--surface)'};color:${yr===y?'#fff':'var(--text)'};cursor:pointer;font-size:13px;font-weight:${yr===y?'600':'400'}">${yr}</button>`).join('')}
   </div>`;
 
-  return`<div style="padding:24px;max-width:900px">
+  return`<div style="padding:24px 28px">
     <h2 style="font-size:17px;font-weight:700;margin-bottom:20px">Estadísticas ${y}</h2>
     ${ySel}
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px">
-      ${pieCard('Procesos del año','Total de procesos registrados en '+y,
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr ${activos.length>0?'1fr':''};gap:20px">
+      ${pieCard('Procesos del año','Total de procesos en '+y,
         [
           {label:'Aprobados',n:aprobados.length,color:'#1A6B4A'},
           {label:'Sin aprobación',n:noAprobados.length,color:'#D8D5CE'},
         ],totalYear)}
-      ${pieCard('Reposición','Dentro de los procesos aprobados',
+      ${pieCard('Reposición','Dentro de aprobados',
         [
           {label:'No reposición',n:repNO.length,color:'#1A4D8F'},
           {label:'Reposición',n:repSI.length,color:'#F4A227'},
         ],aprobados.length)}
-      ${pieCard('Estado','Dentro de los procesos aprobados',
+      ${pieCard('Estado','Dentro de aprobados',
         [
           {label:'Cerrados',n:cerrados.length,color:'#1A6B4A'},
           {label:'Activos',n:activos.length,color:'#1A4D8F'},
-          {label:'Suspendidos/Stand By',n:suspendidos.length,color:'#F4A227'},
+          {label:'Susp./Stand By',n:suspendidos.length,color:'#F4A227'},
         ],aprobados.length)}
-      ${activos.length>0?pieCard('Etapa de activos','Desglose de los procesos activos',
+      ${activos.length>0?pieCard('Etapa activos','Desglose de activos',
         [
           {label:'Inicio',n:actInicio.length,color:'#5B8DEF'},
           {label:'Medio',n:actMedio.length,color:'#1A4D8F'},
           {label:'Final',n:actFinal.length,color:'#0F3D6E'},
-          {label:'Sin etapa/otro',n:actOtro.length,color:'#D8D5CE'},
-        ],activos.length):'<div></div>'}
+          {label:'Otro',n:actOtro.length,color:'#D8D5CE'},
+        ],activos.length):''}
     </div>
-    <div style="margin-top:12px;font-size:12px;color:var(--text3)">* Un proceso se asigna al año por su fecha de Levantamiento de Perfil, Aprobación de Perfil, Aceptación de Propuesta o Año de Cierre.</div>
+    <div style="margin-top:16px;font-size:12px;color:var(--text3)">* Año asignado por Levantamiento de Perfil, Aprobación de Perfil, Aceptación de Propuesta o Año de Cierre.</div>
   </div>`;
 }
 
 function pieCard(title,subtitle,slices,total){
-  if(total===0) return`<div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:20px">
-    <div style="font-size:14px;font-weight:600;margin-bottom:4px">${title}</div>
-    <div style="font-size:12px;color:var(--text3);margin-bottom:16px">${subtitle}</div>
-    <div style="text-align:center;padding:32px;color:var(--text3);font-size:13px">Sin datos para este año</div>
+  if(total===0) return`<div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:20px 20px 24px">
+    <div style="font-size:13px;font-weight:600;margin-bottom:3px">${title}</div>
+    <div style="font-size:11px;color:var(--text3);margin-bottom:16px">${subtitle}</div>
+    <div style="text-align:center;padding:40px 0;color:var(--text3);font-size:13px">Sin datos</div>
   </div>`;
 
-  // Calcular ángulos
+  const R=110, cx=120, cy=120, ri=58;
   let startAngle=-Math.PI/2;
   const paths=slices.map(s=>{
     const pct=s.n/total;
     const angle=pct*2*Math.PI;
-    const x1=100+90*Math.cos(startAngle);
-    const y1=100+90*Math.sin(startAngle);
-    const x2=100+90*Math.cos(startAngle+angle);
-    const y2=100+90*Math.sin(startAngle+angle);
+    const x1=cx+R*Math.cos(startAngle);
+    const y1=cy+R*Math.sin(startAngle);
+    const x2=cx+R*Math.cos(startAngle+angle);
+    const y2=cy+R*Math.sin(startAngle+angle);
     const large=angle>Math.PI?1:0;
     const path=s.n===0?'':
-      pct>=1?`<circle cx="100" cy="100" r="90" fill="${s.color}"/>`:
-      `<path d="M100,100 L${x1},${y1} A90,90 0 ${large},1 ${x2},${y2} Z" fill="${s.color}"/>`;
+      pct>=1?`<circle cx="${cx}" cy="${cy}" r="${R}" fill="${s.color}"/>`:
+      `<path d="M${cx},${cy} L${x1},${y1} A${R},${R} 0 ${large},1 ${x2},${y2} Z" fill="${s.color}"/>`;
     startAngle+=angle;
     return{...s,path,pct};
   });
 
-  const svg=`<svg width="200" height="200" viewBox="0 0 200 200">
+  const svg=`<svg width="240" height="240" viewBox="0 0 240 240" style="display:block;margin:0 auto">
     ${paths.map(p=>p.path).join('')}
-    <circle cx="100" cy="100" r="52" fill="var(--surface)"/>
-    <text x="100" y="96" text-anchor="middle" font-size="22" font-weight="700" fill="var(--text)">${total}</text>
-    <text x="100" y="112" text-anchor="middle" font-size="10" fill="var(--text3)">total</text>
+    <circle cx="${cx}" cy="${cy}" r="${ri}" fill="var(--surface)"/>
+    <text x="${cx}" y="${cy-8}" text-anchor="middle" font-size="26" font-weight="700" fill="var(--text)">${total}</text>
+    <text x="${cx}" y="${cy+12}" text-anchor="middle" font-size="11" fill="var(--text3)">total</text>
   </svg>`;
 
-  const legend=slices.map(s=>`<div style="display:flex;align-items:center;gap:8px;margin-bottom:7px">
-    <span style="width:12px;height:12px;border-radius:3px;background:${s.color};flex-shrink:0"></span>
-    <span style="font-size:13px;color:var(--text);flex:1">${s.label}</span>
-    <span style="font-size:13px;font-weight:600;color:var(--text)">${s.n}</span>
-    <span style="font-size:11px;color:var(--text3);min-width:36px;text-align:right">${total?Math.round(s.n/total*100):0}%</span>
-  </div>`).join('');
+  const legend=`<div style="display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;margin-top:12px">
+    ${slices.map(s=>`<span style="display:flex;align-items:center;gap:5px;font-size:12px;color:var(--text2);white-space:nowrap">
+      <span style="width:10px;height:10px;border-radius:2px;background:${s.color};flex-shrink:0;display:inline-block"></span>
+      ${s.label} <strong style="color:var(--text)">${s.n}</strong> <span style="color:var(--text3)">${total?Math.round(s.n/total*100):0}%</span>
+    </span>`).join('')}
+  </div>`;
 
-  return`<div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:20px">
-    <div style="font-size:14px;font-weight:600;margin-bottom:4px">${title}</div>
-    <div style="font-size:12px;color:var(--text3);margin-bottom:16px">${subtitle}</div>
-    <div style="display:flex;gap:20px;align-items:center">
-      <div style="flex-shrink:0">${svg}</div>
-      <div style="flex:1">${legend}</div>
-    </div>
+  return`<div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:20px 16px 20px">
+    <div style="font-size:13px;font-weight:600;margin-bottom:2px;text-align:center">${title}</div>
+    <div style="font-size:11px;color:var(--text3);margin-bottom:12px;text-align:center">${subtitle}</div>
+    ${svg}
+    ${legend}
   </div>`;
 }
 

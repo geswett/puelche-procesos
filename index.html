@@ -1148,10 +1148,10 @@ function renderStats(){
     return yr===y;
   });
 
-  // ── Gráfico 1: Aprobados vs No aprobados ───────────────────────────────────
-  // Aprobado = tiene AprobacionPerfil (apr). No aprobado = sin apr.
+  // ── Gráfico 1: Aprobados vs Esperando Aprobación vs No aprobados ──────────
   const aprobados=ofYear.filter(r=>r.apr);
-  const noAprobados=ofYear.filter(r=>!r.apr);
+  const esperandoApr=ofYear.filter(r=>!r.apr&&r.et==='Esperando Aprobación');
+  const noAprobados=ofYear.filter(r=>!r.apr&&r.et!=='Esperando Aprobación');
   const totalYear=ofYear.length;
 
   // ── Gráfico 2: Reposición vs No reposición (dentro de aprobados) ───────────
@@ -1182,6 +1182,7 @@ function renderStats(){
       ${pieCard('Procesos del año','Total de procesos en '+y,
         [
           {label:'Aprobados',n:aprobados.length,color:'#1A6B4A'},
+          {label:'Esp. aprobación',n:esperandoApr.length,color:'#F4A227'},
           {label:'Sin aprobación',n:noAprobados.length,color:'#D8D5CE'},
         ],totalYear)}
       ${pieCard('Reposición','Dentro de aprobados',

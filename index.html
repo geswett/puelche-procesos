@@ -1215,11 +1215,12 @@ function pieCard(title,subtitle,slices,total){
     <div style="text-align:center;padding:40px 0;color:var(--text3);font-size:13px">Sin datos</div>
   </div>`;
 
-  const R=110, cx=120, cy=120, ri=58;
+  const R=110, cx=120, cy=120, ri=58, Rlabel=82;
   let startAngle=-Math.PI/2;
   const paths=slices.map(s=>{
     const pct=s.n/total;
     const angle=pct*2*Math.PI;
+    const midAngle=startAngle+angle/2;
     const x1=cx+R*Math.cos(startAngle);
     const y1=cy+R*Math.sin(startAngle);
     const x2=cx+R*Math.cos(startAngle+angle);
@@ -1228,12 +1229,18 @@ function pieCard(title,subtitle,slices,total){
     const path=s.n===0?'':
       pct>=1?`<circle cx="${cx}" cy="${cy}" r="${R}" fill="${s.color}"/>`:
       `<path d="M${cx},${cy} L${x1},${y1} A${R},${R} 0 ${large},1 ${x2},${y2} Z" fill="${s.color}"/>`;
+    // Label inside slice — only show if slice is big enough (>7%)
+    const lx=cx+Rlabel*Math.cos(midAngle);
+    const ly=cy+Rlabel*Math.sin(midAngle);
+    const pctStr=Math.round(pct*100)+'%';
+    const label=(s.n>0&&pct>0.07)?`<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" dominant-baseline="middle" font-size="12" font-weight="700" fill="#fff" style="pointer-events:none">${pctStr}</text>`:'';
     startAngle+=angle;
-    return{...s,path,pct};
+    return{...s,path,label,pct};
   });
 
   const svg=`<svg width="240" height="240" viewBox="0 0 240 240" style="display:block;margin:0 auto">
     ${paths.map(p=>p.path).join('')}
+    ${paths.map(p=>p.label).join('')}
     <circle cx="${cx}" cy="${cy}" r="${ri}" fill="var(--surface)"/>
     <text x="${cx}" y="${cy-8}" text-anchor="middle" font-size="26" font-weight="700" fill="var(--text)">${total}</text>
     <text x="${cx}" y="${cy+12}" text-anchor="middle" font-size="11" fill="var(--text3)">total</text>
@@ -1242,7 +1249,7 @@ function pieCard(title,subtitle,slices,total){
   const legend=`<div style="display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;margin-top:12px">
     ${slices.map(s=>`<span style="display:flex;align-items:center;gap:5px;font-size:12px;color:var(--text2);white-space:nowrap">
       <span style="width:10px;height:10px;border-radius:2px;background:${s.color};flex-shrink:0;display:inline-block"></span>
-      ${s.label} <strong style="color:var(--text)">${s.n}</strong> <span style="color:var(--text3)">${total?Math.round(s.n/total*100):0}%</span>
+      ${s.label} <strong style="color:var(--text)">${s.n}</strong>
     </span>`).join('')}
   </div>`;
 

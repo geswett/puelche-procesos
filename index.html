@@ -1128,16 +1128,15 @@ function getFiltered(){
   });
 }
 // ─── RENDER ESTADÍSTICAS ─────────────────────────────────────────────────────
-let statsYear = 2024;
+let statsYear = new Date().getFullYear();
 
 function renderStats(){
   // Años disponibles en los datos
   const years = [...new Set(DATA.map(r=>{
-    // Año según AnioCierre si existe, si no según año de LevantamientoPerfil o AprobacionPerfil
     if(r.ac) return r.ac;
     const d=r.lp||r.apr||r.acep;
     return d?new Date(d).getFullYear():null;
-  }).filter(Boolean))].sort((a,b)=>b-a);
+  }).filter(Boolean))].filter(yr=>yr>=2024).sort((a,b)=>b-a);
 
   const y=statsYear;
 

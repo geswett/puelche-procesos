@@ -1150,7 +1150,9 @@ function renderStats(){
   const years=[...new Set(DATA.map(yearOf).filter(Boolean))].filter(yr=>yr>=2024).sort((a,b)=>b-a);
 
   const y=statsYear;
-  const ofYear=DATA.filter(r=>yearOf(r)===y);
+  const ofYear=y==='total'
+    ? DATA.filter(r=>{const yr=yearOf(r);return yr&&yr>=2024;})
+    : DATA.filter(r=>yearOf(r)===y);
   const totalYear=ofYear.length;
 
   // ── Gráfico 1: por etapa ───────────────────────────────────────────────────
@@ -1172,16 +1174,18 @@ function renderStats(){
   const actMedio =activos.filter(r=>r.et==='Medio');
   const actFinal =activos.filter(r=>r.et==='Final'||r.et==='Fin');
 
-  const ySel=`<div style="display:flex;align-items:center;gap:8px;margin-bottom:28px">
+  const isTotal=(y==='total');
+  const ySel=`<div style="display:flex;align-items:center;gap:8px;margin-bottom:28px;flex-wrap:wrap">
     <span style="font-size:14px;font-weight:600;color:var(--text2)">Año:</span>
     ${years.map(yr=>`<button onclick="statsYear=${yr};render()" style="padding:5px 14px;border-radius:20px;border:1px solid ${yr===y?'var(--accent)':'var(--border)'};background:${yr===y?'var(--accent)':'var(--surface)'};color:${yr===y?'#fff':'var(--text)'};cursor:pointer;font-size:13px;font-weight:${yr===y?'600':'400'}">${yr}</button>`).join('')}
+    <button onclick="statsYear='total';render()" style="padding:5px 14px;border-radius:20px;border:1px solid ${'total'===y?'var(--accent)':'var(--border)'};background:${'total'===y?'var(--accent)':'var(--surface)'};color:${'total'===y?'#fff':'var(--text)'};cursor:pointer;font-size:13px;font-weight:${'total'===y?'600':'400'}">Total histórico</button>
   </div>`;
 
   return`<div style="padding:24px 28px">
-    <h2 style="font-size:17px;font-weight:700;margin-bottom:20px">Estadísticas ${y}</h2>
+    <h2 style="font-size:17px;font-weight:700;margin-bottom:20px">Estadísticas ${isTotal?'histórico (desde 2024)':y}</h2>
     ${ySel}
     <div class="stats-grid" style="display:grid;grid-template-columns:1fr 1fr 1fr ${activos.length>0?'1fr':''};gap:20px">
-      ${pieCard('Procesos del año','Total de procesos en '+y,
+      ${pieCard('Procesos del año',isTotal?'Histórico desde 2024':'Total de procesos en '+y,
         [
           {label:'Aprobados',n:aprobados.length,color:'#1A6B4A'},
           {label:'Esp. aprobación',n:esperandoApr.length,color:'#F4A227'},

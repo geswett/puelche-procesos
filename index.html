@@ -1156,14 +1156,14 @@ function renderStats(){
   const esperandoApr = ofYear.filter(r=>r.et==='Esperando Aprobación');
   const aprobados    = ofYear.filter(r=>r.et!=='No aprobado'&&r.et!=='Esperando Aprobación');
 
-  // ── Gráfico 2: Reposición vs No reposición (todos los procesos del año) ────
-  const repSI=ofYear.filter(r=>r.rep==='SI');
-  const repNO=ofYear.filter(r=>r.rep!=='SI');
+  // ── Gráfico 2: Reposición vs No reposición (solo aprobados) ────────────────
+  const repSI=aprobados.filter(r=>r.rep==='SI');
+  const repNO=aprobados.filter(r=>r.rep!=='SI');
 
-  // ── Gráfico 3: Estado ──────────────────────────────────────────────────────
-  const activos    =ofYear.filter(r=>r.et==='Inicio'||r.et==='Medio'||r.et==='Final'||r.et==='Fin');
-  const cerrados   =ofYear.filter(r=>r.et==='Cerrado');
-  const suspendidos=ofYear.filter(r=>r.et==='Suspendido'||r.et==='Stand By');
+  // ── Gráfico 3: Estado (solo aprobados) ────────────────────────────────────
+  const activos    =aprobados.filter(r=>r.et==='Inicio'||r.et==='Medio'||r.et==='Final'||r.et==='Fin');
+  const cerrados   =aprobados.filter(r=>r.et==='Cerrado');
+  const suspendidos=aprobados.filter(r=>r.et==='Suspendido'||r.et==='Stand By');
 
   // ── Gráfico 4: Activos por sub-etapa ───────────────────────────────────────
   const actInicio=activos.filter(r=>r.et==='Inicio');
@@ -1185,17 +1185,17 @@ function renderStats(){
           {label:'Esp. aprobación',n:esperandoApr.length,color:'#F4A227'},
           {label:'Sin aprobación',n:noAprobados.length,color:'#D8D5CE'},
         ],totalYear)}
-      ${pieCard('Reposición','Todos los procesos del año',
+      ${pieCard('Reposición','Dentro de aprobados',
         [
           {label:'No reposición',n:repNO.length,color:'#1A4D8F'},
           {label:'Reposición',n:repSI.length,color:'#F4A227'},
-        ],totalYear)}
-      ${pieCard('Estado','Todos los procesos del año',
+        ],aprobados.length)}
+      ${pieCard('Estado','Dentro de aprobados',
         [
           {label:'Activos',n:activos.length,color:'#1A4D8F'},
           {label:'Cerrados',n:cerrados.length,color:'#1A6B4A'},
           {label:'Susp./Stand By',n:suspendidos.length,color:'#F4A227'},
-        ],totalYear)}
+        ],aprobados.length)}
       ${activos.length>0?pieCard('Etapa activos','Desglose de procesos activos',
         [
           {label:'Inicio',n:actInicio.length,color:'#F4A227'},

@@ -1132,39 +1132,44 @@ let statsYear = new Date().getFullYear();
 
 function renderStats(){
   // Años disponibles en los datos
-  // Año de un proceso = primer año encontrado en: ac, fco, ll, apr, lp, acep
+  // Año de un proceso = año de AceptacionPropuesta; si no existe, LevantamientoPerfil
+  // Esto representa el año en que el proceso fue iniciado/mandatado
   function yearOf(r){
-    if(r.ac) return r.ac;
-    const d=r.fco||r.ll||r.apr||r.lp||r.acep;
+    const d=r.acep||r.lp;
     return d?new Date(d).getFullYear():null;
   }
 
-  const years = [...new Set(DATA.map(yearOf).filter(Boolean))].filter(yr=>yr>=2024).sort((a,b)=>b-a);
+  const years=[...new Set(DATA.map(yearOf).filter(Boolean))].filter(yr=>yr>=2024).sort((a,b)=>b-a);
 
   const y=statsYear;
   const ofYear=DATA.filter(r=>yearOf(r)===y);
-
-  // ── Gráfico 1: Aprobados vs Esperando Aprobación vs No aprobados ──────────
-  const aprobados=ofYear.filter(r=>r.apr);
-  const esperandoApr=ofYear.filter(r=>!r.apr&&r.et==='Esperando Aprobación');
-  const noAprobados=ofYear.filter(r=>!r.apr&&r.et!=='Esperando Aprobación');
   const totalYear=ofYear.length;
+
+  // ── Gráfico 1: Aprobados / Esperando Aprobación / No aprobados ────────────
+  // Aprobado   = tiene fecha de AprobacionPerfil
+  // Esp. Apro. = etapa "Esperando Aprobación" sin fecha de AprobacionPerfil
+  // No aprobado= sin apr y sin etapa "Esperando Aprobación" (suspendidos, cancelados, etc.)
+  const aprobados    = ofYear.filter(r=>r.apr);
+  const esperandoApr = ofYear.filter(r=>!r.apr && r.et==='Esperando Aprobación');
+  const noAprobados  = ofYear.filter(r=>!r.apr && r.et!=='Esperando Aprobación');
 
   // ── Gráfico 2: Reposición vs No reposición (dentro de aprobados) ───────────
   const repSI=aprobados.filter(r=>r.rep==='SI');
   const repNO=aprobados.filter(r=>r.rep!=='SI');
 
-  // ── Gráfico 3: Estado de los aprobados ─────────────────────────────────────
-  // Cerrado = et==='Cerrado', Suspendido/Stand By = et==='Suspendido'||'Stand By', Activos resto
-  const cerrados=aprobados.filter(r=>r.et==='Cerrado');
+  // ── Gráfico 3: Estado (dentro de aprobados) ────────────────────────────────
+  // Activos = Inicio, Medio o Final
+  // Suspendidos/Stand By = etapa Suspendido o Stand By
+  // Cerrados = etapa Cerrado
+  const ETAPAS_ACTIVO=['Inicio','Medio','Final','Fin'];
+  const cerrados  =aprobados.filter(r=>r.et==='Cerrado');
   const suspendidos=aprobados.filter(r=>r.et==='Suspendido'||r.et==='Stand By');
-  const activos=aprobados.filter(r=>r.et!=='Cerrado'&&r.et!=='Suspendido'&&r.et!=='Stand By');
+  const activos   =aprobados.filter(r=>ETAPAS_ACTIVO.includes(r.et));
 
   // ── Gráfico 4: Activos por sub-etapa ───────────────────────────────────────
   const actInicio=activos.filter(r=>r.et==='Inicio');
-  const actMedio=activos.filter(r=>r.et==='Medio');
-  const actFinal=activos.filter(r=>r.et==='Final'||r.et==='Fin');
-  const actOtro=activos.filter(r=>!['Inicio','Medio','Final','Fin'].includes(r.et));
+  const actMedio =activos.filter(r=>r.et==='Medio');
+  const actFinal =activos.filter(r=>r.et==='Final'||r.et==='Fin');
 
   const ySel=`<div style="display:flex;align-items:center;gap:8px;margin-bottom:28px">
     <span style="font-size:14px;font-weight:600;color:var(--text2)">Año:</span>
@@ -1197,10 +1202,9 @@ function renderStats(){
           {label:'Inicio',n:actInicio.length,color:'#F4A227'},
           {label:'Medio',n:actMedio.length,color:'#1A6B4A'},
           {label:'Final',n:actFinal.length,color:'#1A4D8F'},
-          {label:'Otro',n:actOtro.length,color:'#D8D5CE'},
         ],activos.length):''}
     </div>
-    <div style="margin-top:16px;font-size:12px;color:var(--text3)">* Año asignado por la primera fecha disponible: Firma CO, Long List, Aprobación de Perfil, Levantamiento de Perfil, Aceptación de Propuesta o Año de Cierre.</div>
+    <div style="margin-top:16px;font-size:12px;color:var(--text3)">* Año asignado por Aceptación de Propuesta; si no existe, por Levantamiento de Perfil.</div>
   </div>`;
 }
 

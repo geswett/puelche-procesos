@@ -1132,16 +1132,16 @@ let statsYear = new Date().getFullYear();
 
 function renderStats(){
   // Años disponibles en los datos
-  // Año de un proceso:
-  // - Si tiene AprobacionPerfil → ese año (es el dato más confiable para aprobados)
-  // - Si no → primera fecha disponible entre FirmaCO, LongList, LevantamientoPerfil,
-  //           AceptacionPropuesta, AnioCierre
-  // AnioCierre ya es un año numérico, no una fecha
+  // Año de un proceso = año de FechaCreacion (siempre existe en registros nuevos)
+  // Fallback para registros históricos sin FechaCreacion:
+  //   AprobacionPerfil → FirmaCO → LongList → LevantamientoPerfil
+  //   → AceptacionPropuesta → AnioCierre (número directo)
   function yearOf(r){
+    if(r.cre) return new Date(r.cre).getFullYear();
     if(r.apr) return new Date(r.apr).getFullYear();
     const d=r.fco||r.ll||r.lp||r.acep;
     if(d) return new Date(d).getFullYear();
-    if(r.ac) return r.ac; // AnioCierre es número directo
+    if(r.ac) return r.ac;
     return null;
   }
 
@@ -1210,7 +1210,7 @@ function renderStats(){
           {label:'Final',n:actFinal.length,color:'#1A4D8F'},
         ],activos.length):''}
     </div>
-    <div style="margin-top:16px;font-size:12px;color:var(--text3)">* Año según AprobacionPerfil (si existe); si no, por FirmaCO / LongList / LevantamientoPerfil / AceptacionPropuesta / AñoCierre.</div>
+    <div style="margin-top:16px;font-size:12px;color:var(--text3)">* Año según FechaCreacion del proceso; si no existe (registros históricos), por AprobacionPerfil / FirmaCO / LongList / LevantamientoPerfil / AceptacionPropuesta / AñoCierre.</div>
   </div>`;
 }
 
@@ -2062,7 +2062,8 @@ function saveNew(){
   const rep=document.getElementById('n-rep').value;
   const gar=document.getElementById('n-gar').value?Number(document.getElementById('n-gar').value):null;
   const sig=document.getElementById('n-sig').value.trim().toUpperCase();
-  DATA.push({id:nextId++,emp,proc,tipo,sig,c1:document.getElementById('n-c1').value,c2:document.getElementById('n-c2').value,ap:document.getElementById('n-ap').value,ap2:document.getElementById('n-ap2').value||'',st:'Activo',et:document.getElementById('n-et').value,rep,acep:null,lp:null,apr:null,ll:null,fco:null,fi:null,cand:'',sp:'',dur:null,mc:null,ac:null,gar});
+  const cre=new Date().toISOString().split('T')[0];
+  DATA.push({id:nextId++,emp,proc,tipo,sig,cre,c1:document.getElementById('n-c1').value,c2:document.getElementById('n-c2').value,ap:document.getElementById('n-ap').value,ap2:document.getElementById('n-ap2').value||'',st:'Activo',et:document.getElementById('n-et').value,rep,acep:null,lp:null,apr:null,ll:null,fco:null,fi:null,cand:'',sp:'',dur:null,mc:null,ac:null,gar});
   closeNew();
   saveToSheets(DATA[DATA.length-1]); // Save new record to Sheets
   ['n-emp','n-proc','n-sig'].forEach(id=>document.getElementById(id).value='');
@@ -2135,6 +2136,7 @@ async function loadFromSheets() {
       contactado: r.Contactado || 'NO',
       renta: r.Renta ? Number(r.Renta) : null,
       sig: r.Sigla || '',
+      cre: r.FechaCreacion || '',
     }));
 
     // Recalculate dur/mc/ac for records missing Duracion but having fco+apr
@@ -2201,6 +2203,7 @@ async function saveToSheets(record) {
       Contactado: record.contactado || 'NO',
       Renta: record.renta || '',
       Sigla: record.sig || '',
+      FechaCreacion: record.cre || '',
     };
     const res = await fetch(SCRIPT_URL, {
       method: 'POST',
@@ -2234,6 +2237,7 @@ async function syncAll() {
         Duracion: r.dur || '', MesCierre: r.mc || '', AnioCierre: r.ac || '', Garantia: r.gar || '',
         Contactado: r.contactado || 'NO', Renta: r.renta || '',
         Sigla: r.sig || '',
+        FechaCreacion: r.cre || '',
       };
       const res = await fetch(SCRIPT_URL, {
         method: 'POST',

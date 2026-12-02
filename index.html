@@ -1132,11 +1132,17 @@ let statsYear = new Date().getFullYear();
 
 function renderStats(){
   // Años disponibles en los datos
-  // Año de un proceso = año de AceptacionPropuesta; si no existe, LevantamientoPerfil
-  // Esto representa el año en que el proceso fue iniciado/mandatado
+  // Año de un proceso:
+  // - Si tiene AprobacionPerfil → ese año (es el dato más confiable para aprobados)
+  // - Si no → primera fecha disponible entre FirmaCO, LongList, LevantamientoPerfil,
+  //           AceptacionPropuesta, AnioCierre
+  // AnioCierre ya es un año numérico, no una fecha
   function yearOf(r){
-    const d=r.acep||r.lp;
-    return d?new Date(d).getFullYear():null;
+    if(r.apr) return new Date(r.apr).getFullYear();
+    const d=r.fco||r.ll||r.lp||r.acep;
+    if(d) return new Date(d).getFullYear();
+    if(r.ac) return r.ac; // AnioCierre es número directo
+    return null;
   }
 
   const years=[...new Set(DATA.map(yearOf).filter(Boolean))].filter(yr=>yr>=2024).sort((a,b)=>b-a);
@@ -1204,7 +1210,7 @@ function renderStats(){
           {label:'Final',n:actFinal.length,color:'#1A4D8F'},
         ],activos.length):''}
     </div>
-    <div style="margin-top:16px;font-size:12px;color:var(--text3)">* Año asignado por Aceptación de Propuesta; si no existe, por Levantamiento de Perfil.</div>
+    <div style="margin-top:16px;font-size:12px;color:var(--text3)">* Año según AprobacionPerfil (si existe); si no, por FirmaCO / LongList / LevantamientoPerfil / AceptacionPropuesta / AñoCierre.</div>
   </div>`;
 }
 

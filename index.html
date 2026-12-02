@@ -1152,9 +1152,9 @@ function renderStats(){
   const totalYear=ofYear.length;
 
   // ── Gráfico 1: por etapa ───────────────────────────────────────────────────
-  const noAprobados  = ofYear.filter(r=>r.et==='No aprobado');
+  const noAprobados  = ofYear.filter(r=>r.et==='No Aprobado');
   const esperandoApr = ofYear.filter(r=>r.et==='Esperando Aprobación');
-  const aprobados    = ofYear.filter(r=>r.et!=='No aprobado'&&r.et!=='Esperando Aprobación');
+  const aprobados    = ofYear.filter(r=>r.et!=='No Aprobado'&&r.et!=='Esperando Aprobación');
 
   // ── Gráfico 2: Reposición vs No reposición (solo aprobados) ────────────────
   const repSI=aprobados.filter(r=>r.rep==='SI');

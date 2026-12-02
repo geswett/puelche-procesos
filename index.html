@@ -1151,26 +1151,19 @@ function renderStats(){
   const ofYear=DATA.filter(r=>yearOf(r)===y);
   const totalYear=ofYear.length;
 
-  // ── Gráfico 1: Aprobados / Esperando Aprobación / No aprobados ────────────
-  // Aprobado   = tiene fecha de AprobacionPerfil
-  // Esp. Apro. = etapa "Esperando Aprobación" sin fecha de AprobacionPerfil
-  // No aprobado= sin apr y sin etapa "Esperando Aprobación" (suspendidos, cancelados, etc.)
-  const aprobados    = ofYear.filter(r=>r.apr);
-  const esperandoApr = ofYear.filter(r=>!r.apr && r.et==='Esperando Aprobación');
-  const noAprobados  = ofYear.filter(r=>!r.apr && r.et!=='Esperando Aprobación');
+  // ── Gráfico 1: por etapa ───────────────────────────────────────────────────
+  const noAprobados  = ofYear.filter(r=>r.et==='No aprobado');
+  const esperandoApr = ofYear.filter(r=>r.et==='Esperando Aprobación');
+  const aprobados    = ofYear.filter(r=>r.et!=='No aprobado'&&r.et!=='Esperando Aprobación');
 
-  // ── Gráfico 2: Reposición vs No reposición (dentro de aprobados) ───────────
-  const repSI=aprobados.filter(r=>r.rep==='SI');
-  const repNO=aprobados.filter(r=>r.rep!=='SI');
+  // ── Gráfico 2: Reposición vs No reposición (todos los procesos del año) ────
+  const repSI=ofYear.filter(r=>r.rep==='SI');
+  const repNO=ofYear.filter(r=>r.rep!=='SI');
 
-  // ── Gráfico 3: Estado (dentro de aprobados) ────────────────────────────────
-  // Activos = Inicio, Medio o Final
-  // Suspendidos/Stand By = etapa Suspendido o Stand By
-  // Cerrados = etapa Cerrado
-  const ETAPAS_ACTIVO=['Inicio','Medio','Final','Fin'];
-  const cerrados  =aprobados.filter(r=>r.et==='Cerrado');
-  const suspendidos=aprobados.filter(r=>r.et==='Suspendido'||r.et==='Stand By');
-  const activos   =aprobados.filter(r=>ETAPAS_ACTIVO.includes(r.et));
+  // ── Gráfico 3: Estado ──────────────────────────────────────────────────────
+  const activos    =ofYear.filter(r=>r.et==='Inicio'||r.et==='Medio'||r.et==='Final'||r.et==='Fin');
+  const cerrados   =ofYear.filter(r=>r.et==='Cerrado');
+  const suspendidos=ofYear.filter(r=>r.et==='Suspendido'||r.et==='Stand By');
 
   // ── Gráfico 4: Activos por sub-etapa ───────────────────────────────────────
   const actInicio=activos.filter(r=>r.et==='Inicio');
@@ -1192,18 +1185,18 @@ function renderStats(){
           {label:'Esp. aprobación',n:esperandoApr.length,color:'#F4A227'},
           {label:'Sin aprobación',n:noAprobados.length,color:'#D8D5CE'},
         ],totalYear)}
-      ${pieCard('Reposición','Dentro de aprobados',
+      ${pieCard('Reposición','Todos los procesos del año',
         [
           {label:'No reposición',n:repNO.length,color:'#1A4D8F'},
           {label:'Reposición',n:repSI.length,color:'#F4A227'},
-        ],aprobados.length)}
-      ${pieCard('Estado','Dentro de aprobados',
+        ],totalYear)}
+      ${pieCard('Estado','Todos los procesos del año',
         [
-          {label:'Cerrados',n:cerrados.length,color:'#1A6B4A'},
           {label:'Activos',n:activos.length,color:'#1A4D8F'},
+          {label:'Cerrados',n:cerrados.length,color:'#1A6B4A'},
           {label:'Susp./Stand By',n:suspendidos.length,color:'#F4A227'},
-        ],aprobados.length)}
-      ${activos.length>0?pieCard('Etapa activos','Desglose de activos',
+        ],totalYear)}
+      ${activos.length>0?pieCard('Etapa activos','Desglose de procesos activos',
         [
           {label:'Inicio',n:actInicio.length,color:'#F4A227'},
           {label:'Medio',n:actMedio.length,color:'#1A6B4A'},

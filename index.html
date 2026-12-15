@@ -2148,7 +2148,7 @@ async function loadFromSheets() {
       gar: r.Garantia ? Number(r.Garantia) : null,
       contactado: r.Contactado || 'NO',
       renta: r.Renta ? Number(r.Renta) : null,
-      sig: siglaOf(r.Empresa),
+      sig: r.Sigla || siglaOf(r.Empresa),
       cre: r.FechaCreacion || '',
     }));
 

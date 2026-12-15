@@ -333,7 +333,7 @@ tr:hover .del-btn{opacity:1}
 <div class="modal">
   <div class="modal-hdr"><div class="modal-title">Nuevo proceso</div><button class="mc" onclick="closeNew()">×</button></div>
   <div class="nf"><label>Empresa</label><input id="n-emp" placeholder="Ej: CERMAQ" list="emp-list" oninput="autoSigla()" autocomplete="off"><datalist id="emp-list"></datalist></div>
-  <div class="nf"><label>Sigla</label><input id="n-sig" placeholder="Ej: CMQ" maxlength="6" style="text-transform:uppercase"></div>
+  <div class="nf"><label>Sigla</label><input id="n-sig" placeholder="Ej: CRM" maxlength="6" style="text-transform:uppercase"></div>
   <div class="nf"><label>Cargo</label><input id="n-proc" placeholder="Ej: Gerente de Operaciones"></div>
   <div class="nf"><label>Tipo de cargo</label>
     <select id="n-tipo"><option value="">— Sin tipo —</option><option value="Gerente">Gerente</option><option value="Jefatura">Jefatura</option><option value="Profesional">Profesional</option></select>
@@ -2034,19 +2034,23 @@ const SIGLAS_MAP = {
   'WEC CHILE':'WCH','WENCO':'WEN','WENCO SUR':'WEN',
 };
 
+// Sigla = las 3 primeras consonantes del nombre de la empresa (sin tildes, espacios ni símbolos)
+function siglaOf(name){
+  const t=(name||'').toString().toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  const cons=t.replace(/[^A-Z]/g,'').replace(/[AEIOU]/g,'');
+  return cons.slice(0,3);
+}
+
 function autoSigla(){
-  const emp=(document.getElementById('n-emp').value||'').trim().toUpperCase();
+  const emp=(document.getElementById('n-emp').value||'').trim();
   const sigField=document.getElementById('n-sig');
-  if(!sigField.dataset.manual){
-    const s=SIGLAS_MAP[emp]||'';
-    if(s) sigField.value=s;
-  }
+  if(!sigField.dataset.manual) sigField.value=siglaOf(emp);
 }
 
 function buildEmpDatalist(){
   const dl=document.getElementById('emp-list');
   if(!dl)return;
-  const names=Object.keys(SIGLAS_MAP).sort();
+  const names=[...new Set([...Object.keys(SIGLAS_MAP),...DATA.map(r=>(r.emp||'').toUpperCase())])].filter(Boolean).sort();
   dl.innerHTML=names.map(n=>`<option value="${n}">`).join('');
 }
 
@@ -2134,7 +2138,7 @@ async function loadFromSheets() {
       gar: r.Garantia ? Number(r.Garantia) : null,
       contactado: r.Contactado || 'NO',
       renta: r.Renta ? Number(r.Renta) : null,
-      sig: r.Sigla || '',
+      sig: siglaOf(r.Empresa),
       cre: r.FechaCreacion || '',
     }));
 

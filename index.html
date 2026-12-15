@@ -2047,6 +2047,7 @@ function siglaOf(name){
     return w.split('').filter(c=>!isV(c)).join('').slice(0,3);
   }
   const [a,b]=words;
+  if(b.length===1) return a[0]+b;
   const extra=cons(b)[0]||cons(a)[0]||'';
   return a[0]+b[0]+extra;
 }

@@ -2034,22 +2034,10 @@ const SIGLAS_MAP = {
   'WEC CHILE':'WCH','WENCO':'WEN','WENCO SUR':'WEN',
 };
 
-// Sigla: 1 palabra → 3 primeras consonantes (si empieza con vocal, parte con ella); 2+ palabras → 1ª letra de cada una de las 2 primeras + 1ª consonante siguiente
+// Sigla = 3 primeras consonantes del nombre de la empresa (sin tildes, espacios ni símbolos)
 function siglaOf(name){
-  const clean=w=>w.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Z]/g,'');
-  const words=(name||'').toString().toUpperCase().split(/\s+/).map(clean).filter(Boolean);
-  if(!words.length) return '';
-  const isV=c=>'AEIOU'.includes(c);
-  const cons=w=>w.slice(1).split('').filter(c=>!isV(c));
-  if(words.length===1){
-    const w=words[0];
-    if(isV(w[0])) return (w[0]+cons(w).join('')).slice(0,3);
-    return w.split('').filter(c=>!isV(c)).join('').slice(0,3);
-  }
-  const [a,b]=words;
-  if(b.length===1) return a[0]+b;
-  const extra=cons(b)[0]||cons(a)[0]||'';
-  return a[0]+b[0]+extra;
+  const t=(name||'').toString().toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  return t.replace(/[^A-Z]/g,'').replace(/[AEIOU]/g,'').slice(0,3);
 }
 
 function autoSigla(){

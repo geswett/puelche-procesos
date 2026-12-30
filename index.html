@@ -386,6 +386,10 @@ tr:hover .del-btn{opacity:1}
       <option value="11">11 meses</option><option value="12">12 meses</option>
     </select>
   </div>
+  <div class="nf" style="border-top:1px solid var(--border);padding-top:12px;margin-top:6px"><label>¿Hay más de un cierre en este proceso?</label>
+    <select id="e-multi" onchange="toggleMulti()"><option value="NO">No, un solo candidato</option><option value="SI">Sí, contrataron a más de uno</option></select>
+  </div>
+  <div id="e-extras" style="display:none"></div>
   <div class="fa">
     <button class="btn" onclick="closeEdit()">Completar después</button>
     <button class="btn btn-primary" onclick="saveEdit()">Guardar</button>
@@ -975,6 +979,36 @@ function commitCell(rowId,field,value){
 
 // ─── EDIT MODAL (al cerrar proceso) ──────────────────────────────────────────
 let editingId=null;
+let editExtras=[];
+const GAR_OPTS=[...Array(12)].map((_,i)=>`<option value="${i+1}">${i+1} ${i?'meses':'mes'}</option>`).join('');
+function renderExtras(){
+  const box=document.getElementById('e-extras');
+  const multi=document.getElementById('e-multi').value==='SI';
+  box.style.display=multi?'block':'none';
+  if(!multi){box.innerHTML='';return;}
+  box.innerHTML=editExtras.map((x,i)=>`
+    <div style="border:1px solid var(--border);border-radius:var(--radius);padding:12px;margin-bottom:10px;background:var(--surface2)">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <strong style="font-size:12px">Cierre ${i+2}</strong>
+        <button class="btn" style="padding:2px 8px;font-size:11px" onclick="removeExtra(${i})">Quitar</button>
+      </div>
+      <div class="nf"><label>Candidato seleccionado</label><input value="${(x.cand||'').replace(/"/g,'&quot;')}" placeholder="Nombre del candidato" oninput="editExtras[${i}].cand=this.value"></div>
+      <div class="nf"><label>Renta Líquida Cierre</label><input type="number" min="0" value="${x.renta||''}" placeholder="Ej: 2500000" style="width:100%;box-sizing:border-box" oninput="editExtras[${i}].renta=this.value?Number(this.value):null"></div>
+      <div class="nf"><label>Firma Carta Oferta</label><input type="date" value="${x.fco||''}" oninput="editExtras[${i}].fco=this.value||null"></div>
+      <div class="nf"><label>Ingreso candidato</label><input type="date" value="${x.fi||''}" oninput="editExtras[${i}].fi=this.value||null"></div>
+      <div class="nf"><label>Garantía (meses)</label><select onchange="editExtras[${i}].gar=this.value?Number(this.value):null"><option value="">Sin garantía</option>${GAR_OPTS.replace(`value="${x.gar}"`,`value="${x.gar}" selected`)}</select></div>
+    </div>`).join('')+`<button class="btn" style="margin-bottom:10px" onclick="addExtra()">+ Agregar otro cierre</button>`;
+}
+function toggleMulti(){
+  if(document.getElementById('e-multi').value==='SI'&&!editExtras.length) editExtras.push({cand:'',renta:null,fco:null,fi:null,gar:null});
+  renderExtras();
+}
+function addExtra(){editExtras.push({cand:'',renta:null,fco:null,fi:null,gar:null});renderExtras();}
+function removeExtra(i){
+  editExtras.splice(i,1);
+  if(!editExtras.length) document.getElementById('e-multi').value='NO';
+  renderExtras();
+}
 function openEdit(id){
   editingId=id;
   const r=DATA.find(x=>x.id===id); if(!r)return;
@@ -984,12 +1018,16 @@ function openEdit(id){
   document.getElementById('e-fco').value=r.fco||'';
   document.getElementById('e-fi').value=r.fi||'';
   document.getElementById('e-gar').value=r.gar||'';
+  editExtras=(r.ex||[]).map(x=>({...x}));
+  document.getElementById('e-multi').value=editExtras.length?'SI':'NO';
+  renderExtras();
   document.getElementById('ov-edit').classList.add('open');
   render();
 }
 function closeEdit(){
   document.getElementById('ov-edit').classList.remove('open');
   editingId=null;
+  editExtras=[];
   render();
 }
 function saveEdit(){
@@ -999,6 +1037,9 @@ function saveEdit(){
   r.fco=document.getElementById('e-fco').value||null;
   r.fi=document.getElementById('e-fi').value||null;
   r.gar=document.getElementById('e-gar').value?Number(document.getElementById('e-gar').value):null;
+  r.ex=document.getElementById('e-multi').value==='SI'
+    ? editExtras.filter(x=>(x.cand||'').trim()||x.fco||x.fi).map(x=>({...x,cand:(x.cand||'').trim()}))
+    : [];
   if(r.fco&&r.apr){
     const d=Math.round((new Date(r.fco)-new Date(r.apr))/86400000);
     if(d>0){r.dur=d;const dt=new Date(r.fco);r.mc=dt.getMonth()+1;r.ac=dt.getFullYear();}
@@ -1091,6 +1132,7 @@ function openDetail(id){
     <div class="d-grid">${df('Consultora 1',r.c1?r.c1+' — '+CMAP(r.c1):null)}${df('Consultora 2',r.c2?r.c2+' — '+CMAP(r.c2):null)}${df('Apoyo',r.ap?r.ap+' — '+CMAP(r.ap):null)}</div>
     ${r.cand?`<div class="cand-box"><label>Candidato seleccionado</label><div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px"><span>${r.cand}</span>${r.renta?`<span style="font-size:12px;font-weight:500;color:var(--accent);white-space:nowrap">$ ${r.renta.toLocaleString('es-CL')} liq.</span>`:''}</div>${r.gar?`<div style="font-size:11px;color:var(--accent);opacity:0.8;margin-top:4px">Garantía: ${r.gar} ${r.gar===1?'mes':'meses'}</div>`:''}</div>`:''}
 
+    ${(r.ex||[]).map((x,i)=>`<div class="cand-box"><label>Candidato seleccionado ${i+2}</label><div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px"><span>${x.cand||'—'}</span>${x.renta?`<span style="font-size:12px;font-weight:500;color:var(--accent);white-space:nowrap">$ ${Number(x.renta).toLocaleString('es-CL')} liq.</span>`:''}</div>${x.gar?`<div style="font-size:11px;color:var(--accent);opacity:0.8;margin-top:4px">Garantía: ${x.gar} ${x.gar===1?'mes':'meses'}</div>`:''}</div>`).join('')}
     ${r.dur&&r.dur<1000?`<div style="font-size:12px;color:var(--text2);margin-bottom:8px">Duración: <strong>${r.dur} días</strong>${r.mc?' · Cierre '+r.mc+'/'+r.ac:''}</div>`:''}
     ${r.sp?`<div class="notes-box"><label>Notas</label><p>${r.sp}</p></div>`:''}
   `;
@@ -1442,7 +1484,7 @@ function renderProcesos(){
       ${makeCell(r.id,'apr',fmtDate(r.apr)?`<span style="font-size:11px">${fmtDate(r.apr)}</span>`:'','date')}
       <td><div class="cell" style="padding:7px 6px"><span style="font-size:11px;color:${r.ll?'var(--accent)':'var(--text3)'}">${fmtDate(r.ll)||'Auto'}</span></div></td>
       ${makeCell(r.id,'fco',fmtDate(r.fco)?`<span style="font-size:11px">${fmtDate(r.fco)}</span>`:'','date')}
-      <td onclick="openEdit(${r.id})" style="cursor:pointer" title="Editar candidato y fechas de cierre"><div class="cell">${r.cand?`<span style="font-size:12px;color:var(--blue);font-weight:600">${r.cand}</span>`:'<span class="hint">—</span>'}</div></td>
+      <td onclick="openEdit(${r.id})" style="cursor:pointer" title="Editar candidato y fechas de cierre"><div class="cell">${r.cand?`<span style="font-size:12px;color:var(--blue);font-weight:600">${r.cand}</span>${(r.ex&&r.ex.length)?`<span style="font-size:10px;color:var(--text3);margin-left:4px">+${r.ex.length}</span>`:''}`:'<span class="hint">—</span>'}</div></td>
       ${makeCell(r.id,'sp',r.sp?`<span style="font-size:12px;color:var(--text2);display:block;white-space:normal;line-height:1.4">${r.sp}</span>`:'','text')}
       <td><button class="del-btn" onclick="if(confirm('¿Eliminar este proceso?')){deleteFromSheets(${r.id});DATA=DATA.filter(x=>x.id!==${r.id});render();}" title="Eliminar">🗑</button></td>
     </tr>`;
@@ -1859,7 +1901,10 @@ function renderCierres(){
   const today = new Date();
   const q = (document.getElementById('c-search') ? document.getElementById('c-search').value : '').toLowerCase();
   let cierres = DATA.filter(r => r.et==='Cerrado');
-  if(q) cierres = cierres.filter(r => r.emp.toLowerCase().includes(q) || r.proc.toLowerCase().includes(q) || (r.cand||'').toLowerCase().includes(q));
+  if(q) cierres = cierres.filter(r => r.emp.toLowerCase().includes(q) || r.proc.toLowerCase().includes(q) || (r.cand||'').toLowerCase().includes(q) || (r.ex||[]).some(x=>(x.cand||'').toLowerCase().includes(q)));
+  const nProcCerrados = cierres.length;
+  // Un proceso con varios cierres aparece en una fila por candidato (cada uno con su ingreso y garantía)
+  cierres = cierres.flatMap(r => [r, ...(r.ex||[]).map(x => ({...r, cand:x.cand, renta:x.renta, fco:x.fco, fi:x.fi, gar:x.gar}))]);
 
   cierres = cierres.map(r=>{
     let dias = null;
@@ -1890,7 +1935,7 @@ function renderCierres(){
 
   // Update count badge in the fixed cierres bar
   const cntEl = document.getElementById('c-cnt');
-  if(cntEl) cntEl.textContent = sorted.length + ' procesos cerrados';
+  if(cntEl) cntEl.textContent = nProcCerrados + ' procesos cerrados' + (sorted.length!==nProcCerrados ? ' · ' + sorted.length + ' cierres' : '');
   const searchBar = ''; // Search bar is now in the fixed bar above
 
   if(!sorted.length) return `<div style="text-align:center;padding:48px;color:var(--text3)">No hay procesos cerrados con los filtros actuales</div>`;
@@ -2139,6 +2184,7 @@ async function loadFromSheets() {
       renta: r.Renta ? Number(r.Renta) : null,
       sig: r.Sigla || siglaOf(r.Empresa),
       cre: r.FechaCreacion || '',
+      ex: (()=>{try{const a=JSON.parse(r.CierresAdicionales||'[]');return Array.isArray(a)?a:[];}catch(e){return [];}})(),
     }));
 
     // Recalculate dur/mc/ac for records missing Duracion but having fco+apr
@@ -2206,6 +2252,7 @@ async function saveToSheets(record) {
       Renta: record.renta || '',
       Sigla: record.sig || '',
       FechaCreacion: record.cre || '',
+      CierresAdicionales: (record.ex&&record.ex.length)?JSON.stringify(record.ex):'',
     };
     const res = await fetch(SCRIPT_URL, {
       method: 'POST',
@@ -2240,6 +2287,7 @@ async function syncAll() {
         Contactado: r.contactado || 'NO', Renta: r.renta || '',
         Sigla: r.sig || '',
         FechaCreacion: r.cre || '',
+        CierresAdicionales: (r.ex&&r.ex.length)?JSON.stringify(r.ex):'',
       };
       const res = await fetch(SCRIPT_URL, {
         method: 'POST',
